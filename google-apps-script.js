@@ -2,7 +2,7 @@
  * Help Animals Find Their Way Home! - Game Results Logger
  * Google Apps Script for saving game play statistics to Google Sheets.
  *
- * Spreadsheet: https://docs.google.com/spreadsheets/d/1au5zCSvTkoKKlQ456FVSngFM6o2yXJmpxKEobUFUoqo/edit?usp=sharing
+ * For web app deployments, set SPREADSHEET_ID in Apps Script project properties.
  * Target Sheet: First sheet ("시트1")
  * Columns (Row 1):
  *   A: timestamp
@@ -12,7 +12,6 @@
  *   E: wrong_count
  */
 
-const SPREADSHEET_ID = "1au5zCSvTkoKKlQ456FVSngFM6o2yXJmpxKEobUFUoqo";
 const SHEET_NAME = "시트1";
 
 function doPost(e) {
@@ -28,12 +27,11 @@ function doPost(e) {
     // 2. Parse JSON payload
     var data = JSON.parse(e.postData.contents);
 
-    // 3. Open Spreadsheet and target sheet (works both bound to container or standalone)
-    var spreadsheet;
-    try {
-      spreadsheet = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SPREADSHEET_ID);
-    } catch (err) {
-      spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
+    // 3. Prefer the configured sheet. A bound editor run can use the active sheet.
+    var id = (PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID") || "").trim();
+    var spreadsheet = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+    if (!spreadsheet) {
+      throw new Error("No spreadsheet configured");
     }
 
     var sheet = spreadsheet.getSheetByName(SHEET_NAME) || spreadsheet.getSheets()[0];
@@ -86,7 +84,7 @@ function doPost(e) {
   } catch (error) {
     return ContentService.createTextOutput(JSON.stringify({
       status: "error",
-      message: error.toString()
+      message: "Unable to save result"
     })).setMimeType(ContentService.MimeType.JSON);
   }
 }
